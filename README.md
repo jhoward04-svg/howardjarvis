@@ -135,3 +135,15 @@ Edit or search memories on the Memory page. **✨ Tidy memory** has Claude propo
 Jarvis has a `wikipedia` tool (`src/wiki.js`): one free MediaWiki API call returns the best-matching articles' text, which he quotes and cites (the article links appear under the answer). He is told to use it first for factual questions and web search for anything recent. `detail: "more"` fetches a longer extract of the top article; `lang` picks another language edition. No key is needed; if Wikipedia is unreachable he falls back to web search. `WIKIPEDIA_BASE_URL` overrides the host (for tests).
 
 Wiktionary works the same way (`wiktionary` tool): definitions, etymology, pronunciation and translations for a word, trimmed to the requested language's entry (English by default). `WIKTIONARY_BASE_URL` overrides the host for tests.
+
+## Card photos: identify and price
+
+Tap **🃏** in the chat bar (or attach any card photo and ask). Jarvis reads the card (name, set, number, year, variant, and the grade on a graded slab), then calls the `lookup_card_price` tool (`src/cards.js`) to fetch **real** market prices; the model is told never to quote a card price from memory.
+
+| Cards | Source | Needs |
+|---|---|---|
+| Magic: The Gathering | Scryfall (TCGplayer prices) | nothing |
+| Pokémon | Pokémon TCG API (TCGplayer + Cardmarket) | nothing (`POKEMONTCG_API_KEY` is optional and raises limits) |
+| Graded prices; Yu-Gi-Oh!, sports and everything else | PriceCharting | the `PRICECHARTING_TOKEN` secret (a PriceCharting subscription) |
+
+Set it with `npx wrangler secret put PRICECHARTING_TOKEN` and paste the token at the prompt. If a source is down Jarvis says so; for Pokémon it falls back to PriceCharting when a token exists. If the set and number point at a different card than the name, the tool warns and falls back to the name. Photos go to a smarter model (Sonnet) automatically. Prices are market guides, not appraisals, and condition read from a photo is a rough guess, never a grade. `*_BASE_URL` variables (`SCRYFALL_BASE_URL`, `POKEMONTCG_BASE_URL`, `PRICECHARTING_BASE_URL`) override the hosts for tests.

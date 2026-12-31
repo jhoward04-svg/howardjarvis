@@ -536,6 +536,7 @@
         <button type="button" id="deep" class="ghost" aria-pressed="false" title="Deep think: a stronger model that reasons longer — slower, and costs more">🧠</button>
         <button type="button" id="cam" class="ghost" title="Take a photo" aria-label="Take a photo">📷</button>
         <button type="button" id="gallery" class="ghost" title="Choose a photo" aria-label="Choose a photo">🖼</button>
+        <button type="button" id="cardBtn" class="ghost" title="Photograph a trading card: Jarvis identifies it and looks up its price" aria-label="Identify and price a card">🃏</button>
         <input type="file" id="photoCam" accept="image/*" capture="environment" hidden>
         <input type="file" id="photoFile" accept="image/*" hidden>
         <button type="button" id="mic" class="ghost" title="Dictate" aria-label="Dictate" aria-pressed="false" hidden>🎤</button>
@@ -872,7 +873,7 @@ function fillVoices() {
   const cur = voice.pick && voice.pick();
   $("voiceHint").textContent = list.length ? (cur ? "In use: " + cur.name : "") : "No voices listed yet — they can take a moment to load.";
 }
-const APP_VERSION = "2026-10-06.21";
+const APP_VERSION = "2026-12-31.22";
 $("appVersion").textContent = "App version " + APP_VERSION;
 
 // One tap that tests each link in the voice chain on THIS device and prints the result, so a problem on a
@@ -1275,14 +1276,20 @@ async function loadPhoto(file) {
     if (data.length > 5_500_000) throw new Error("too large");
     photoState.cur = { type: "image/jpeg", data, preview: dataUrl };
     $("attachImg").src = dataUrl; $("attach").hidden = false; $("msg").focus();
+    if (photoState.cardMode) { photoState.cardMode = false; if (!$("msg").value.trim()) $("msg").value = CARD_PROMPT; $("chatForm").requestSubmit(); }   // 🃏: send straight away
   } catch { clearPhoto(); $("chatErr").textContent = "Couldn't read that photo — try another (JPEG or PNG)."; }
 }
-$("cam").onclick = () => $("photoCam").click();
-$("gallery").onclick = () => $("photoFile").click();
+const CARD_PROMPT = "Identify this trading card and tell me what it's worth.";
+$("cardBtn").onclick = () => {
+  if (photoState.cur) { if (!$("msg").value.trim()) $("msg").value = CARD_PROMPT; $("chatForm").requestSubmit(); return; }   // photo already attached
+  photoState.cardMode = true; $("photoCam").click();                                                                         // otherwise take one
+};
+$("cam").onclick = () => { photoState.cardMode = false; $("photoCam").click(); };
+$("gallery").onclick = () => { photoState.cardMode = false; $("photoFile").click(); };
 $("photoCam").onchange = (e) => loadPhoto(e.target.files[0]);
 $("photoFile").onchange = (e) => loadPhoto(e.target.files[0]);
 $("attachX").onclick = clearPhoto;
-$("msg").addEventListener("paste", (e) => { const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith("image/")); if (f) { e.preventDefault(); loadPhoto(f); } });
+$("msg").addEventListener("paste", (e) => { const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith("image/")); if (f) { e.preventDefault(); photoState.cardMode = false; loadPhoto(f); } });
 
 // ---- Orb: one animation loop. --level (0..1) drives scale/glow/ring in CSS. ----
 // idle = slow breathing, thinking = fast pulse + spinning ring, listening = live
